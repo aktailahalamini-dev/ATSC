@@ -60,6 +60,25 @@
         if (r && r.msg) UI.toast(r.msg, r.ok ? 'ok' : 'err');
         render();
     };
+    /* ---------------- BAGAN FIGHTER ---------------- */
+    $('bgSel').onchange = () => { bgKey = '';
+        render(); };
+
+    function renderBagan(s) {
+        const draws = (s.loting && s.loting.draws) || {};
+        const keys = Object.keys(draws),
+            sig = keys.join('|');
+        if ($('bgSel')._k !== sig) {
+            const cur = $('bgSel').value;
+            $('bgSel')._k = sig;
+            $('bgSel').innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(draws[k].kategori)} — ${esc(draws[k].kelas)}</option>`).join('') || '<option value="">(Tidak ada data bagan)</option>';
+            if (keys.includes(cur)) $('bgSel').value = cur;
+        }
+        $('bgNone').hidden = keys.length > 0;
+        $('bgSel').parentNode.hidden = !keys.length;
+        const d = draws[$('bgSel').value];
+        UI.setHTML($('bgView'), d ? BAGAN.render(d, FD.pmap(s), s.fightList) : '<p class="muted">Belum ada bagan yang dipilih.</p>');
+    }
 
     // ... (Sisa fungsi UI card dan form tetap berjalan, pastikan memanggil saveArenaToSupabase saat aksi Dewan dijalankan)
 
