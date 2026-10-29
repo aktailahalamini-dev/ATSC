@@ -61,8 +61,10 @@
         render();
     };
     /* ---------------- BAGAN FIGHTER ---------------- */
-    $('bgSel').onchange = () => { bgKey = '';
-        render(); };
+    $('bgSel').onchange = () => {
+        bgKey = '';
+        render();
+    };
 
     function renderBagan(s) {
         const draws = (s.loting && s.loting.draws) || {};
@@ -105,6 +107,16 @@
 
     // (Sesuaikan pemanggilan render dengan data dari Supabase)
     async function render() {
+        let a = ATSC.getArena(n);
+        if (ATSC_TIMER.needsSettle(a)) { ATSC_TIMER.settle(n);
+            a = ATSC.getArena(n); }
+        const s = ATSC.load();
+        renderMonitor(a, s);
+        renderResult(a);
+        renderData(s);
+        renderRiwayat(a, s);
+        renderBagan(s);
+
         // Ambil ID partai aktif saat ini di arena n
         // ... (sesuaikan dengan state partai yang sedang dipilih di dewan)
     }
