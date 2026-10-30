@@ -19,7 +19,7 @@
     <p class="back"><a href="index.html">‹ Kembali ke menu utama</a></p>
   </div>
 </main>
-<script src="js/arena-data.js"></script><script src="js/seni-data.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/supabase-sync.js"></script><script src="js/arena-data.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="js/supabase-client.js"></script><script src="js/supabase-sync.js"></script><script src="js/seni-data.js"></script>
 <script>
   const kw = document.getElementById('kw'), be = document.getElementById('bEmpty'), bd = document.getElementById('bDemo'), msg = document.getElementById('msg');
   kw.addEventListener('input', () => { const ok = kw.value.trim() === 'RESET'; be.disabled = bd.disabled = !ok; });
