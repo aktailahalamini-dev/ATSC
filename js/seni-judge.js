@@ -1,15 +1,20 @@
 /* seni-judge.js — remot juri seni: keypad angka per komponen + tombol KIRIM per komponen.
    Juri hanya menulis ke SENI.scores[nomorJuri] pada arena sesinya. */
 (() => {
-  'use strict';
-  const S = ATSC_AUTH.require('juri', 'seni');
-  if (!S) return;
-  const n = S.arena, no = S.no, R = SENI.RULES, C = R.components, $ = UI.$;
-  UI.topbar({ title: 'JURI — SENI', session: S });
-  $('sjWho').textContent = no;
-  const entry = {}; C.forEach(c => entry[c.key] = '');
+        'use strict';
+        const S = ATSC_AUTH.require('juri', 'seni');
+        if (!S) return;
+        const n = S.arena,
+            no = S.no,
+            R = SENI.RULES,
+            C = R.components,
+            $ = UI.$;
+        UI.topbar({ title: 'JURI — SENI', session: S });
+        $('sjWho').textContent = no;
+        const entry = {};
+        const COUNTED = ['keluar', 'aksesoris', 'senjata']; // tombol mana saja yang menampilkan jumlah tekan C.forEach(c => entry[c.key] = '');
 
-  $('sjCols').innerHTML = C.map(c => `<section class="sj-col" data-k="${c.key}"><h2>${c.label}</h2>
+        $('sjCols').innerHTML = C.map(c => `<section class="sj-col" data-k="${c.key}"><h2>${c.label}</h2>
     <div class="sj-disp empty" data-disp>—</div>
     <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-act="d" data-v="${d}">${d}</button>`).join('')}
       <span></span><button data-act="d" data-v="0">0</button><button class="kx" data-act="x" aria-label="Hapus">X</button></div>
@@ -17,7 +22,7 @@
 
   /* panel HUKUMAN (Kw = kelebihan waktu, keluar arena, aksesoris jatuh, senjata lepas) */
   $('sjPen').innerHTML = `<h3>HUKUMAN</h3><div class="pgrid">${R.penalties.map(p =>
-    `<button class="pbtn" data-pen="${p.key}" title="${p.name} (−${p.pts})"><span>${p.label}</span><small>−${p.pts}</small></button>`).join('')}</div>`;
+  `<button class="pbtn" data-pen="${p.key}" title="${p.name} (−${p.pts})"><span>${p.label}</span><small>−${p.pts}${COUNTED.includes(p.key) ? ' · <b data-cnt>0</b>×' : ''}</small></button>`).join('')}</div>`;
   $('sjPen').addEventListener('click', e => {
     const b = e.target.closest('[data-pen]'); if (!b || b.disabled) return;
     if (!ATSC_AUTH.can('juri', n, 'seni')) { UI.toast('Sesi tidak sah untuk arena ini.', 'err'); return; }
@@ -43,7 +48,11 @@
       root.querySelectorAll('button').forEach(b => b.disabled = !ok);
     });
     const pen = a.scores[no].pen || {};
-    document.querySelectorAll('#sjPen [data-pen]').forEach(b => { b.classList.toggle('on', !!pen[b.dataset.pen]); b.disabled = !ok; });
+    const penN = a.scores[no].penN || {};
+document.querySelectorAll('#sjPen [data-pen]').forEach(b => {
+  b.classList.toggle('on', !!pen[b.dataset.pen]); b.disabled = !ok;
+  const cnt = b.querySelector('[data-cnt]'); if (cnt) UI.setText(cnt, penN[b.dataset.pen] || 0);
+});
   }
   const render = () => paint(SENI.getArena(n));
 
