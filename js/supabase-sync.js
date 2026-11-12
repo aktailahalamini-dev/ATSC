@@ -17,6 +17,7 @@
         applying = false,
         last = {};
     let q = Promise.resolve(); // antrean supaya urutan tulis/hapus terjaga
+    const recent = {}; // nilai yang baru kita kirim, untuk mengabaikan gema lama dari Supabase
     const enqueue = fn => { q = q.then(fn).catch(e => console.error('[sync]', e)); };
     const check = r => { if (r && r.error) console.error('[sync] Supabase:', r.error.message); };
 
@@ -40,9 +41,12 @@
             const v = JSON.parse(u[name]);
             let m;
             if ((m = /^g_(.+)$/.exec(name))) o[m[1]] = v;
-            else if ((m = /^a(\d+)_s(\d+)$/.exec(name))) { const a = o.arenas[m[1]] = o.arenas[m[1]] || {};
-                (a.scores = a.scores || {})[m[2]] = v; } else if ((m = /^a(\d+)_f_(.+)$/.exec(name))) {
-                (o.arenas[m[1]] = o.arenas[m[1]] || {})[m[2]] = v; }
+            else if ((m = /^a(\d+)_s(\d+)$/.exec(name))) {
+                const a = o.arenas[m[1]] = o.arenas[m[1]] || {};
+                (a.scores = a.scores || {})[m[2]] = v;
+            } else if ((m = /^a(\d+)_f_(.+)$/.exec(name))) {
+                (o.arenas[m[1]] = o.arenas[m[1]] || {})[m[2]] = v;
+            }
         });
         return o;
     }
@@ -78,8 +82,13 @@
             let cur;
             try { cur = split(JSON.parse(v)); } catch (e) { return; }
             const rows = [];
-            Object.keys(cur).forEach(n => { if (cur[n] !== last[n]) { last[n] = cur[n];
-                    rows.push({ k: SP + n, v: cur[n] }); } });
+            Object.keys(cur).forEach(n => {
+                if (cur[n] !== last[n]) {
+                    last[n] = cur[n];
+                    (recent[n] = (recent[n] || []).filter(x => Date.now() - x.t < 15000)).push({ v: cur[n], t: Date.now() });
+                    rows.push({ k: SP + n, v: cur[n] });
+                }
+            });
             send(rows);
         } else send([{ k: KP + k, v: String(v) }]);
     };
@@ -87,8 +96,10 @@
         rawRemove.apply(this, arguments);
         if (!ready || applying || this !== window.localStorage || String(k).indexOf(PREFIX) !== 0) return;
         k = String(k);
-        if (k === STATE_KEY) { last = {};
-            enqueue(() => db.from('kv').delete().like('k', SP + '%').then(check)); } else enqueue(() => db.from('kv').delete().eq('k', KP + k).then(check));
+        if (k === STATE_KEY) {
+            last = {};
+            enqueue(() => db.from('kv').delete().like('k', SP + '%').then(check));
+        } else enqueue(() => db.from('kv').delete().eq('k', KP + k).then(check));
     };
 
     /* ---- terima Supabase -> lokal ---- */
@@ -97,6 +108,7 @@
         if (row.k.indexOf(SP) === 0) {
             const name = row.k.slice(SP.length);
             if (last[name] === row.v) return; // gema dari tulisan sendiri
+            if ((recent[name] || []).some(x => x.v === row.v && Date.now() - x.t < 15000)) return; // gema lama dari tap cepat
             last[name] = row.v;
             const u = localUnits();
             u[name] = row.v;
@@ -119,15 +131,19 @@
         let changed = false;
         if (st.length) { // server sudah ada isinya -> server menang
             const u = {};
-            st.forEach(r => { const n = r.k.slice(SP.length);
+            st.forEach(r => {
+                const n = r.k.slice(SP.length);
                 u[n] = r.v;
-                last[n] = r.v; });
+                last[n] = r.v;
+            });
             changed = writeLocalState(u) || changed;
         } else { // server kosong -> unggah data perangkat ini
             const u = localUnits(),
                 up = [];
-            Object.keys(u).forEach(n => { last[n] = u[n];
-                up.push({ k: SP + n, v: u[n] }); });
+            Object.keys(u).forEach(n => {
+                last[n] = u[n];
+                up.push({ k: SP + n, v: u[n] });
+            });
             send(up);
         }
         if (kv.length) kv.forEach(r => { if (applyKv(r.k.slice(KP.length), r.v)) changed = true; });
@@ -135,11 +151,15 @@
         ready = true;
 
         db.channel('atsc-kv')
-            .on('postgres_changes', { event: '*', schema: 'public', table: 'kv' }, p => { if (p.eventType === 'DELETE') onDelete(p.old);
-                else onRow(p.new); })
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'kv' }, p => {
+                if (p.eventType === 'DELETE') onDelete(p.old);
+                else onRow(p.new);
+            })
             .subscribe(status => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') console.error('[sync] Realtime gagal. Jalankan: alter publication supabase_realtime add table kv;'); });
 
-        if (changed && !sessionStorage.getItem('sbsync_once')) { sessionStorage.setItem('sbsync_once', '1');
-            location.reload(); } // sekali saja saat pertama buka
+        if (changed && !sessionStorage.getItem('sbsync_once')) {
+            sessionStorage.setItem('sbsync_once', '1');
+            location.reload();
+        } // sekali saja saat pertama buka
     }).catch(e => console.error('[sync] gagal terhubung ke Supabase', e));
 })();
