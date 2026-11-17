@@ -90,7 +90,7 @@
                 }
             });
             send(rows);
-        } else send([{ k: KP + k, v: String(v) }]);
+        } else { const kk = KP + k; (recent[kk] = (recent[kk] || []).filter(x => Date.now() - x.t < 15000)).push({ v: String(v), t: Date.now() }); send([{ k: kk, v: String(v) }]); }
     };
     proto.removeItem = function(k) {
         rawRemove.apply(this, arguments);
@@ -113,7 +113,7 @@
             const u = localUnits();
             u[name] = row.v;
             writeLocalState(u);
-        } else if (row.k.indexOf(KP) === 0) applyKv(row.k.slice(KP.length), row.v);
+        } else if (row.k.indexOf(KP) === 0) { if ((recent[row.k] || []).some(x => x.v === row.v && Date.now() - x.t < 15000)) return; applyKv(row.k.slice(KP.length), row.v); }
     }
 
     function onDelete(row) {

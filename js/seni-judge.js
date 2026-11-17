@@ -12,7 +12,8 @@
         UI.topbar({ title: 'JURI — SENI', session: S });
         $('sjWho').textContent = no;
         const entry = {};
-        const COUNTED = ['keluar', 'aksesoris', 'senjata']; // tombol mana saja yang menampilkan jumlah tekan C.forEach(c => entry[c.key] = '');
+        const COUNTED = ['keluar', 'aksesoris', 'senjata']; // tombol mana saja yang menampilkan jumlah tekan
+        C.forEach(c => entry[c.key] = '');
 
         $('sjCols').innerHTML = C.map(c => `<section class="sj-col" data-k="${c.key}"><h2>${c.label}</h2>
     <div class="sj-disp empty" data-disp>—</div>
@@ -50,8 +51,8 @@
     const pen = a.scores[no].pen || {};
     const penN = a.scores[no].penN || {};
 document.querySelectorAll('#sjPen [data-pen]').forEach(b => {
-  b.classList.toggle('on', !!pen[b.dataset.pen]); b.disabled = !ok;
-  const cnt = b.querySelector('[data-cnt]'); if (cnt) UI.setText(cnt, penN[b.dataset.pen] || 0);
+  const c = Number(pen[b.dataset.pen]) || 0; b.classList.toggle('on', c > 0); b.disabled = !ok;
+  const cnt = b.querySelector('[data-cnt]'); if (cnt) UI.setText(cnt, c);
 });
   }
   const render = () => paint(SENI.getArena(n));

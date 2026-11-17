@@ -300,6 +300,7 @@ const SENI = (() => {
     }
     if (p.group && !cur) RULES.penalties.filter(x => x.group === p.group).forEach(x => { rec.pen[x.key] = 0; });
     rec.pen[key] = cur ? 0 : 1; rec.penAt = Date.now();
+    rec.penN = rec.penN || {}; rec.penN[key] = (rec.penN[key] || 0) + 1;   // hitung berapa kali ditekan
     audit(a, by, 'Hukuman', `Juri ${no}: ${p.name} ${rec.pen[key] ? 'ditekan (−' + p.pts + ')' : 'dibatalkan'}`);
     return ok(p.name + (rec.pen[key] ? ' (−' + p.pts + ')' : ' dibatalkan'));
   });
