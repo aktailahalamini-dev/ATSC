@@ -3,36 +3,55 @@
    ticker (tanpa interval ganda), logo placeholder.
    ===================================================================== */
 const UI = (() => {
-  'use strict';
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const $ = id => document.getElementById(id);
-  const arenaParam = () => { const n = parseInt(new URLSearchParams(location.search).get('arena'), 10); return n === 1 || n === 2 ? n : null; };
-  const modeParam = () => (new URLSearchParams(location.search).get('mode') === 'seni' ? 'seni' : 'fight');
-  const fmtTime = ts => ts ? new Date(ts).toLocaleTimeString('id-ID', { hour12: false }) : '—';
-  const fmtDateTime = ts => ts ? new Date(ts).toLocaleString('id-ID', { hour12: false }) : '—';
-  const setText = (el, t) => { if (el && el.textContent !== String(t)) el.textContent = t; };
-  /* angka yang berubah "membal" sebentar (animasi) */
-  const setNum = (el, t) => { if (el && el.textContent !== String(t)) { el.textContent = t; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } };
-  const setHTML = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+            'use strict';
+            const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const $ = id => document.getElementById(id);
+            const arenaParam = () => { const n = parseInt(new URLSearchParams(location.search).get('arena'), 10); return n === 1 || n === 2 ? n : null; };
+            const modeParam = () => (new URLSearchParams(location.search).get('mode') === 'seni' ? 'seni' : 'fight');
+            const fmtTime = ts => ts ? new Date(ts).toLocaleTimeString('id-ID', { hour12: false }) : '—';
+            const fmtDateTime = ts => ts ? new Date(ts).toLocaleString('id-ID', { hour12: false }) : '—';
+            const setText = (el, t) => { if (el && el.textContent !== String(t)) el.textContent = t; };
+            /* angka yang berubah "membal" sebentar (animasi) */
+            const setNum = (el, t) => {
+                if (el && el.textContent !== String(t)) {
+                    el.textContent = t;
+                    el.classList.remove('bump');
+                    void el.offsetWidth;
+                    el.classList.add('bump');
+                }
+            };
+            const setHTML = (el, h) => {
+                if (el && el._h !== h) {
+                    el._h = h;
+                    el.innerHTML = h;
+                }
+            };
 
-  /* Slot logo: gambar di assets/logos/. Jika file tidak ada, slot memakai teks cadangan CSS. */
-  const logoSlot = (file, label) =>
-    `<span class="logo-slot" data-label="${label}"><img src="assets/logos/${file}" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></span>`;
+            /* Slot logo: gambar di assets/logos/. Jika file tidak ada, slot memakai teks cadangan CSS. */
+            const logoSlot = (file, label) =>
+                `<span class="logo-slot" data-label="${label}"><img src="assets/logos/${file}" alt="" onload="this.parentNode.classList.add('has-img')" onerror="this.remove()"></span>`;
 
-  function toast(msg, type) {
-    let box = $('toasts');
-    if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
-    const t = document.createElement('div');
-    t.className = 'toast ' + (type || 'info'); t.textContent = msg; box.appendChild(t);
-    setTimeout(() => t.remove(), 4200);
-  }
+            function toast(msg, type) {
+                let box = $('toasts');
+                if (!box) {
+                    box = document.createElement('div');
+                    box.id = 'toasts';
+                    box.setAttribute('aria-live', 'polite');
+                    document.body.appendChild(box);
+                }
+                const t = document.createElement('div');
+                t.className = 'toast ' + (type || 'info');
+                t.textContent = msg;
+                box.appendChild(t);
+                setTimeout(() => t.remove(), 4200);
+            }
 
-  /* Dialog konfirmasi. opts: {title, html, okText, reason:{label, required}} -> Promise<{ok, reason}> */
-  function confirmDialog(opts) {
-    return new Promise(resolve => {
-      const ov = document.createElement('div');
-      ov.className = 'modal-ov';
-      ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mdT">
+            /* Dialog konfirmasi. opts: {title, html, okText, reason:{label, required}} -> Promise<{ok, reason}> */
+            function confirmDialog(opts) {
+                return new Promise(resolve => {
+                            const ov = document.createElement('div');
+                            ov.className = 'modal-ov';
+                            ov.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="mdT">
         <h3 id="mdT">${esc(opts.title)}</h3><div class="modal-body">${opts.html || ''}</div>
         ${opts.reason ? `<label class="field"><span>${esc(opts.reason.label)}</span><textarea id="mdR" rows="2"></textarea></label><p class="err" id="mdE" hidden></p>` : ''}
         <div class="modal-act"><button class="btn btn-ghost" data-r="0">Batal</button><button class="btn btn-primary" data-r="1">${esc(opts.okText || 'Ya, lanjutkan')}</button></div></div>`;
@@ -56,13 +75,24 @@ const UI = (() => {
   }
 
   /* Topbar halaman dalam. opts: {title, session, backHref} */
-  function topbar(opts) {
+   function topbar(opts) {
     const s = opts.session;
+    const fsBtn = document.body.classList.contains('judge-page')
+      ? '<button class="btn btn-ghost" id="btnFs" type="button" aria-label="Layar penuh" title="Layar penuh">⛶</button>' : '';
     $('topbar').innerHTML = `${logoSlot('logo-left.png', 'L')}
       <div class="tb-title"><strong>AR-RANIRY TAPAK SUCI CHAMPIONSHIP IV</strong><span>TINGKAT PROVINSI ACEH</span></div>
-      <div class="tb-right"><span class="tb-role">${esc(opts.title)}</span>${s ? `<span class="badge">${s.mode === 'seni' ? 'Seni' : 'Fight'} · Arena ${s.arena}</span><span class="tb-user">${esc(s.name)}</span><button class="btn btn-ghost" id="btnExit">KELUAR</button>` : ''}</div>`;
+      <div class="tb-right"><span class="tb-role">${esc(opts.title)}</span>${s ? `<span class="badge">${s.mode === 'seni' ? 'Seni' : 'Fight'} · Arena ${s.arena}</span><span class="tb-user">${esc(s.name)}</span>${fsBtn}<button class="btn btn-ghost" id="btnExit">KELUAR</button>` : ''}</div>`;
     const b = $('btnExit');
     if (b) b.onclick = () => { ATSC_AUTH.logout(); location.href = 'arena.html?arena=' + s.arena + '&mode=' + (s.mode || 'fight'); };
+    const fs = $('btnFs');
+    if (fs) {
+      const el = document.documentElement;
+      if (!(el.requestFullscreen || el.webkitRequestFullscreen)) fs.hidden = true;
+      fs.onclick = () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+      };
+    }
   }
 
   /* Satu ticker per halaman (tidak membuat interval ganda). Juga bereaksi pada perubahan tab lain. */
