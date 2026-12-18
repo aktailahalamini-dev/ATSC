@@ -25,10 +25,10 @@ const ATSC = (() => {
         // Tombol bawah remot: T1 -10, T2 -20, P1 -30, P2 -40 (dijumlahkan bila beberapa aktif). DIS = diskualifikasi
         // (hanya bisa ditekan setelah P2). pts = pengurang skor saat sah (angka negatif).
         penaltyBtns: [
-            { key: 't', idx: 0, label: 'T1', name: 'Teguran 1', pts: -10 },
-            { key: 't', idx: 1, label: 'T2', name: 'Teguran 2', pts: -20 },
-            { key: 'p', idx: 0, label: 'P1', name: 'Peringatan 1', pts: -30 },
-            { key: 'p', idx: 1, label: 'P2', name: 'Peringatan 2', pts: -40 },
+            { key: 't', idx: 0, label: 'PR1', name: 'Teguran 1', pts: -10 },
+            { key: 't', idx: 1, label: 'PR2', name: 'Teguran 2', pts: -20 },
+            { key: 'p', idx: 0, label: 'PG1', name: 'Peringatan 1', pts: -30 },
+            { key: 'p', idx: 1, label: 'PG2', name: 'Peringatan 2', pts: -40 },
             { key: 'dis', idx: 0, label: 'DIS', name: 'Diskualifikasi', pts: 0 } // aktif setelah P2; pelanggaran lagi = diskualifikasi
         ],
         quorum: 2 // nilai/teguran/peringatan SAH jika >= N juri menekan yang sama
