@@ -45,8 +45,8 @@ const ATSC_RESULTS = (() => {
         const sc = compute(a),
             m = a.match,
             cur = m ? ATSC.buildRounds(m)[m.roundIndex] : null;
-        const list = (a.rounds || []).map(r => ({ idx: r.idx, label: r.label, red: r.red.score, blue: r.blue.score, done: true }));
-        if (cur) list.push({ idx: m.roundIndex, label: cur.label, red: sc.red.score, blue: sc.blue.score, done: false });
+        const list = (a.rounds || []).map(r => ({ idx: r.idx, label: r.label, red: r.red.score, blue: r.blue.score, redTech: r.red.tech, redPen: r.red.pen, blueTech: r.blue.tech, bluePen: r.blue.pen, done: true }));
+        if (cur) list.push({ idx: m.roundIndex, label: cur.label, red: sc.red.score, blue: sc.blue.score, redTech: sc.red.tech, redPen: sc.red.penTotal, blueTech: sc.blue.tech, bluePen: sc.blue.penTotal, done: false });
         return list;
     }
     /* Simpan nilai babak berjalan lalu RESET nilai untuk babak baru (dipanggil saat Dewan ganti babak) */
@@ -87,7 +87,7 @@ const ATSC_RESULTS = (() => {
                 winnerSide: data.winnerSide || null,
                 basis: data.basis,
                 notes: data.notes || '',
-                scores: { red: sc.red.score, blue: sc.blue.score },
+                scores: { red: sc.red.total, blue: sc.blue.total },
                 rounds: roundsList(a),
                 by,
                 at: Date.now(),

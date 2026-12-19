@@ -212,7 +212,7 @@ const FD = (() => {
   function applyResult(s, a) {
     const e = entryOf(s, a); if (!e) return;
     const r = a.result;
-    e.status = 'sudah'; e.tanggal = r.at;e.hasil = { red: r.scores.red, blue: r.scores.blue, winnerSide: r.winnerSide, basis: r.basis, rounds: r.rounds || [] };
+    e.status = 'sudah'; e.tanggal = r.at;e.hasil = { red: r.scores.red, blue: r.scores.blue, winnerSide: r.winnerSide, basis: r.basis, rounds: r.rounds || [], notes: r.notes || '' };
     if (e.ref) setWinner(s, e, r.winnerSide ? e[r.winnerSide].id || null : null);
   }
   function saveDraw(draw, config, by) {

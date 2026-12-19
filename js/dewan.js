@@ -47,7 +47,7 @@
             return `<article class="card jcard"><h3>JURI ${no} <small>${esc(m ? m.juri[no - 1] : '')}</small></h3>
       <span class="badge" data-ok="${j.revision ? 1 : 0}">${j.revision ? 'Sudah Menilai' : 'Belum Menilai'}</span>
       <table><thead><tr><th></th><th class="r">Kuning</th><th class="b">Biru</th></tr></thead><tbody>
-           ${row('nilai', s => ATSC_RESULTS.techOf(s))}${ATSC.RULES.penaltyBtns.map(b => row(b.label, s => (s[b.key][b.idx] ? 1 : 0))).join('')}</tbody></table>
+           ${ATSC.RULES.techButtons.map((b, i) => row(b.show, s => s.tech[i] + '×')).join('')}${row('nilai', s => ATSC_RESULTS.techOf(s))}${ATSC.RULES.penaltyBtns.map(b => row(b.label, s => (s[b.key][b.idx] ? (b.pts || 'Ya') : 0))).join('')}</tbody></table>
       <small>Input terakhir: ${UI.fmtTime(j.submittedAt)}</small></article>`;
         }
 
@@ -465,7 +465,7 @@
             const rows = s.fightList.filter(e => filter === 'semua' || (filter === 'sudah' ? e.status === 'sudah' : e.status !== 'sudah'));
             UI.setHTML($('histTable'), rows.length ? `<table class="list"><thead><tr><th>partai</th><th>nama</th><th>kontingen</th><th>kategori</th><th>kelas</th><th>tanggal</th><th>nilai</th><th>status</th><th>cetak</th></tr></thead><tbody>${rows.map(e => `<tr>
       <td>${esc(e.partai)}</td><td><span class="r">${esc(e.red.nama)}</span> vs <span class="b">${esc(e.blue.nama)}</span></td><td>${esc(e.red.kontingen)} / ${esc(e.blue.kontingen)}</td><td>${esc(e.kategori)}</td><td>${esc(e.kelas)}</td>
-      <td>${dateStr(e.tanggal)}</td><td>${e.hasil ? e.hasil.red + ' : ' + e.hasil.blue : '—'}</td>
+      <td>${dateStr(e.tanggal)}</td><td>${e.hasil ? finalScore(e, 'red') + ' : ' + finalScore(e, 'blue') : '—'}</td>
       <td>${e.status === 'sudah' ? 'Sudah' : e.status === 'tampil' ? 'Sedang tampil (Arena ' + e.arena + ')' : 'Akan · ' + (e.arena ? 'Arena ' + e.arena : 'Bebas')}</td>
       <td>${e.status === 'sudah' ? `<button class="btn btn-ghost" data-print="${esc(e.id)}">Cetak</button>` : e.status === 'akan' && (!e.arena || e.arena === n) ? `<button class="btn btn-ghost" data-show="${esc(e.id)}">Tampilkan</button>` : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Belum ada data.</p>');
     UI.setHTML($('auditList'), a.audit.length ? `<table class="list"><tbody>${a.audit.slice(0, 40).map(x => `<tr><td>${UI.fmtDateTime(x.at)}</td><td>${esc(x.by)}</td><td>${esc(x.action)}</td><td>${esc(x.detail)}</td></tr>`).join('')}</tbody></table>` : '<p class="muted">Belum ada aktivitas.</p>');
@@ -475,6 +475,20 @@
     if (sb && guard()) { const r = FD.tampilkan(n, sb.dataset.show, by); if (r.ok) showTab('monitor'); report(r); }
     if (pb) printEntry(ATSC.load().fightList.find(x => x.id === pb.dataset.print));
   });
+  /* tabel cetak: nilai tiap babak (teknik, hukuman, nilai babak) + hasil keseluruhan */
+  function finalScore(e, side) {
+    const rs = e.hasil.rounds || [], okr = rs.length && rs.every(x => typeof x[side] === 'number');
+    const v = okr ? Math.round(rs.reduce((s, x) => s + x[side], 0) * 10) / 10 : e.hasil[side];
+    return Number.isInteger(v) ? String(v) : Number(v).toFixed(1);
+  }
+  function roundsTableHTML(e) {
+    const h = e.hasil, rs = h.rounds || [], f = v => (v === undefined || v === null) ? '-' : String(v);
+    if (!rs.length) return '';
+    return '<table><tr><th rowspan="2">Babak</th><th colspan="3">KUNING — ' + esc(e.red.nama) + '</th><th colspan="3">BIRU — ' + esc(e.blue.nama) + '</th></tr>' +
+      '<tr><th>Teknik</th><th>Hukuman</th><th>Nilai babak</th><th>Teknik</th><th>Hukuman</th><th>Nilai babak</th></tr>' +
+      rs.map(x => '<tr><td>' + esc(x.label) + '</td><td>' + f(x.redTech) + '</td><td>' + f(x.redPen) + '</td><td><b>' + f(x.red) + '</b></td><td>' + f(x.blueTech) + '</td><td>' + f(x.bluePen) + '</td><td><b>' + f(x.blue) + '</b></td></tr>').join('') +
+      '<tr><th>HASIL KESELURUHAN</th><th colspan="3">' + finalScore(e, 'red') + '</th><th colspan="3">' + finalScore(e, 'blue') + '</th></tr></table>';
+  }
   function printEntry(e) {
     if (!e || !e.hasil) return;
     const w = window.open('', '_blank'); if (!w) { UI.toast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak.', 'err'); return; }
@@ -483,10 +497,10 @@
       <h1>AR-RANIRY TAPAK SUCI CHAMPIONSHIP IV</h1><h2>TINGKAT PROVINSI ACEH — Fight · Arena ${e.arena || '-'}</h2>
       <p><b>Partai ${esc(e.partai)}</b> · ${esc(e.kategori)} · ${esc(e.kelas)}<br>Tanggal: ${dateStr(e.tanggal)}</p>
       <table><tr><th>Sudut</th><th>Pesilat</th><th>Kontingen</th><th>Skor</th></tr>
-      <tr><td>Kuning</td><td>${esc(e.red.nama)}</td><td>${esc(e.red.kontingen)}</td><td>${e.hasil.red}</td></tr>
-      <tr><td>Biru</td><td>${esc(e.blue.nama)}</td><td>${esc(e.blue.kontingen)}</td><td>${e.hasil.blue}</td></tr></table>
-      ${(e.hasil.rounds || []).length > 1 ? `<table><tr><th>Babak</th><th>Kuning</th><th>Biru</th></tr>${e.hasil.rounds.map(x => `<tr><td>${esc(x.label)}</td><td>${x.red}</td><td>${x.blue}</td></tr>`).join('')}<tr><th>TOTAL</th><th>${e.hasil.red}</th><th>${e.hasil.blue}</th></tr></table>` : ''}
-      <p class="t">PEMENANG: ${win}</p><p>Dasar keputusan: ${esc(e.hasil.basis)}</p><p>Dewan: ${esc(by)}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+      <tr><td>Kuning</td><td>${esc(e.red.nama)}</td><td>${esc(e.red.kontingen)}</td><td>${finalScore(e, 'red')}</td></tr>
+      <tr><td>Biru</td><td>${esc(e.blue.nama)}</td><td>${esc(e.blue.kontingen)}</td><td>${finalScore(e, 'blue')}</td></tr></table>
+      ${roundsTableHTML(e)}
+      <p class="t">PEMENANG: ${win}</p><p>Dasar keputusan: ${esc(e.hasil.basis)}</p><p><b>Catatan Dewan:</b> ${esc(e.hasil.notes || '-')}</p><p>Dewan: ${esc(by)}</p><script>window.onload=()=>window.print()<\/script></body></html>`);
     w.document.close();
   }
 
@@ -517,7 +531,7 @@
     const pSig = q + '|' + qk + '#' + JSON.stringify(list.map(e => [e.id, e.partai, e.status, e.arena, e.kelas, e.red.nama, e.red.kontingen, e.blue.nama, e.blue.kontingen, e.hasil ? e.hasil.red + ':' + e.hasil.blue : '']));
     if (bgPartaiSig !== pSig) {
       bgPartaiSig = pSig;
-      const stat = e => e.status === 'sudah' ? 'Sudah' + (e.hasil ? ' · ' + e.hasil.red + ':' + e.hasil.blue : '') : e.status === 'tampil' ? 'Tampil · Arena ' + e.arena : 'Akan · ' + (e.arena ? 'Arena ' + e.arena : 'Bebas');
+      const stat = e => e.status === 'sudah' ? 'Sudah' + (e.hasil ? ' · ' + finalScore(e, 'red') + ':' + finalScore(e, 'blue') : '') : e.status === 'tampil' ? 'Tampil · Arena ' + e.arena : 'Akan · ' + (e.arena ? 'Arena ' + e.arena : 'Bebas');
       UI.setHTML($('bgPartai'), list.length
         ? '<p class="muted" style="margin:14px 0 8px">Daftar partai: <b>' + list.length + ' partai</b></p><div class="bg-partai">' + list.map(e =>
           '<div class="partai-card"><div class="pc-head"><b>PARTAI ' + esc(e.partai) + '</b><span class="pc-tag">' + esc(stat(e)) + '</span></div>' +
