@@ -103,9 +103,12 @@
             UI.setHTML($('judgeCards'), h);
 
             const free = !m || st === 'final',
-                akan = s.fightList.filter(e => e.status === 'akan' && (!e.arena || e.arena === n));
+                akan0 = s.fightList.filter(e => e.status === 'akan' && (!e.arena || e.arena === n)),
+                pq = low($('pickKelas').value.trim()), pk = low($('pickKat').value.trim()),
+                akan = akan0.filter(e => (!pq || low(e.kelas).includes(pq)) && (!pk || low(e.kategori).includes(pk)));
             $('pickCard').hidden = !free;
             $('pickNone').hidden = akan.length > 0;
+            UI.setText($('pickNone'), akan0.length ? 'Tidak ada partai "Akan bertanding" untuk kelas/kategori yang diisi di atas. Kosongkan kolomnya untuk melihat semua.' : 'Tidak ada partai "Akan bertanding". Tambahkan di Data Fighter (input keseluruhan: Partai Versus).');
             $('pickBtn').disabled = !akan.length;
             const key = akan.map(e => e.id + e.partai + e.red.nama + e.blue.nama).join(',');
             if (pickKey !== key) {
@@ -115,6 +118,9 @@
                 if (akan.some(e => e.id === cur)) $('pickSel').value = cur;
             }
         }
+        (() => { const K = 'atsc4.pickFilter'; try { const o = JSON.parse(localStorage.getItem(K) || '{}'); $('pickKelas').value = o.kelas || ''; $('pickKat').value = o.kat || ''; } catch (e) {}
+            const save = () => { try { localStorage.setItem(K, JSON.stringify({ kelas: $('pickKelas').value, kat: $('pickKat').value })); } catch (e) {} };
+            ['pickKelas', 'pickKat'].forEach(id => $(id).addEventListener('input', () => { save(); render(); })); })();
         $('pickBtn').onclick = () => { if (guard() && $('pickSel').value) report(FD.tampilkan(n, $('pickSel').value, by)); };
         $('mainBtn').onclick = e => { if (!guard()) return; const act = e.currentTarget.dataset.act; if (act) report(ATSC_TIMER[act](n, by)); };
         $('roundList').onclick = e => { const b = e.target.closest('[data-round]'); if (b && !b.disabled && guard()) report(ATSC_TIMER.setRound(n, +b.dataset.round, by)); };
@@ -323,7 +329,7 @@
             return { ok, bad, own, dKat, dKelas };
         }
         const bTarget = p => (p.dKat ? (FD.normKat(p.dKat) || p.dKat) : 'kategori dari tiap baris') + ' · ' + (p.dKelas || 'kelas dari tiap baris');
-        function paintBulk() {
+        function paintBulkPeserta() {
             const p = parseBulk(), go = $('b-go');
             UI.setText($('bSummary'), p.ok.length || p.bad.length
                 ? p.ok.length + ' peserta siap diimpor ke ' + bTarget(p) + (p.own ? ' (' + p.own + ' baris memakai kelas sendiri)' : '') + (p.bad.length ? ' · ' + p.bad.length + ' baris dilewati/bermasalah' : '') + '.'
@@ -335,6 +341,7 @@
         }
         ['b-kat', 'b-kelas', 'b-text'].forEach(id => $(id).addEventListener('input', paintBulk));
         $('b-go').onclick = async () => {
+            if (bMode === 'partai') return goPartai();
             if (!guard()) return;
             const p = paintBulk(); if (!p.ok.length) return;
             const c = await UI.confirmDialog({ title: 'Impor peserta?', okText: 'Impor', html: '<p><b>' + p.ok.length + '</b> peserta siap diimpor ke <b>' + esc(bTarget(p)) + '</b>.</p>' + (p.bad.length ? '<p>' + p.bad.length + ' baris bermasalah akan dilewati.</p>' : '') });
@@ -345,6 +352,77 @@
             paintBulk(); render();
         };
         paintBulk();
+
+        /* ---------------- INPUT MASSAL PARTAI (VERSUS) ---------------- */
+        var bMode = 'peserta';   // var: dipakai paintBulk() yang dipanggil lebih awal
+        function paintBulk() { return bMode === 'partai' ? paintPartai() : paintBulkPeserta(); }
+        /* kolom: Partai ; Kuning ; Kontingen Kuning ; Biru ; Kontingen Biru ; Kelas (opsional)
+           atau 4 kolom tanpa nomor: Kuning ; Kontingen ; Biru ; Kontingen  (nomor partai otomatis) */
+        function parseBulkPartai() {
+            const existing = ATSC.load().fightList.slice(), ok = [], bad = [], dKat = bVal('b-kat'), dKelas = bVal('b-kelas');
+            const babak = +$('b-babak').value, timer = parseFloat($('b-timer').value), tam = $('b-tam').value === '' ? 0 : parseFloat($('b-tam').value), arena = $('b-arena').value ? +$('b-arena').value : null;
+            let maxNo = Math.max(0, ...existing.map(e => parseInt(e.partai, 10) || 0));
+            let own = 0;
+            $('b-text').value.split(/\r?\n/).forEach((raw, i) => {
+                if (!raw.trim()) return;
+                const c = raw.split(/[;\t]/).map(x => x.trim());
+                let partai, rN, rK, bN, bK, kelas = '';
+                if (c.length === 4) { rN = c[0]; rK = c[1]; bN = c[2]; bK = c[3]; partai = ''; }
+                else { partai = c[0]; rN = c[1] || ''; rK = c[2] || ''; bN = c[3] || ''; bK = c[4] || ''; kelas = c[5] || ''; }
+                const katF = FD.normKat(dKat), kelasF = kelas || dKelas;
+                let why = !dKat ? 'kategori kosong (isi kolom Kategori di atas)' : !katF ? 'kategori "' + dKat + '" tidak dikenali (contoh: Dewasa Putra)' : !kelasF ? 'kelas kosong (isi kolom Kelas di atas)' : '';
+                if (!why) {
+                    if (!partai) partai = String(Math.max(maxNo, ...ok.map(x => parseInt(x.d.partai, 10) || 0)) + 1);
+                    const d = { partai, babak, kategori: katF, kelas: kelasF, red: { nama: rN, kontingen: rK }, blue: { nama: bN, kontingen: bK }, durasiMenit: timer, durasiTambahanMenit: tam, arena };
+                    const fake = { fightList: existing.concat(ok.map(x => ({ id: '_', partai: x.d.partai }))) };
+                    const e = FD.checkEntry(fake, d);
+                    if (e.length) why = e[0].replace(/\.$/, '').toLowerCase();
+                    else { if (kelas && low(kelas) !== low(dKelas)) own++; ok.push({ d }); }
+                }
+                if (why) bad.push('Baris ' + (i + 1) + ': ' + why + '.');
+            });
+            return { ok, bad, own, dKat, dKelas };
+        }
+        function paintPartai() {
+            const p = parseBulkPartai(), go = $('b-go');
+            UI.setText($('bSummary'), p.ok.length || p.bad.length
+                ? p.ok.length + ' partai (versus) siap dibuat di ' + bTarget(p) + (p.own ? ' (' + p.own + ' baris memakai kelas sendiri)' : '') + (p.bad.length ? ' · ' + p.bad.length + ' baris dilewati/bermasalah' : '') + '.'
+                : 'Belum ada data.');
+            showErr('bulkErr', p.bad.slice(0, 8).concat(p.bad.length > 8 ? ['…dan ' + (p.bad.length - 8) + ' baris lain.'] : []));
+            go.disabled = !p.ok.length;
+            UI.setText(go, p.ok.length ? 'Simpan ' + p.ok.length + ' Partai Jadi Bagan Versus' : 'Simpan Partai Jadi Bagan Versus');
+            return p;
+        }
+        async function goPartai() {
+            if (!guard()) return;
+            const p = paintPartai(); if (!p.ok.length) return;
+            const c = await UI.confirmDialog({ title: 'Buat partai?', okText: 'Simpan', html: '<p><b>' + p.ok.length + '</b> partai (versus) akan dibuat di <b>' + esc(bTarget(p)) + '</b> dan langsung tampil di BAGAN FIGHTER.</p>' + (p.bad.length ? '<p>' + p.bad.length + ' baris bermasalah akan dilewati.</p>' : '') });
+            if (!c.ok) return;
+            let sukses = 0, gagal = 0;
+            p.ok.forEach(x => { const r = FD.addEntry(n, x.d, by); if (r.ok) sukses++; else gagal++; });
+            UI.toast(sukses + ' partai dibuat' + (gagal ? ', ' + gagal + ' gagal' : '') + '.', gagal ? 'err' : 'ok');
+            if (sukses) {
+                $('b-text').value = '';
+                $('bgKatIn').value = p.dKat ? (FD.normKat(p.dKat) || p.dKat) : '';
+                $('bgKelasIn').value = p.own ? '' : p.dKelas;
+                $('bgKelasIn').dispatchEvent(new Event('input'));
+                showTab('bagan');
+            }
+            paintBulk(); render();
+        }
+        const setBMode = m => {
+            bMode = m;
+            document.querySelectorAll('#b-mode [data-bmode]').forEach(b => b.classList.toggle('active', b.dataset.bmode === m));
+            $('bPartaiOpts').hidden = m !== 'partai';
+            UI.setText($('b-intro'), m === 'partai' ? 'Input keseluruhan data — satu baris satu partai (versus): Partai ; Kuning ; Kontingen ; Biru ; Kontingen' : 'Input keseluruhan data — satu baris satu peserta: nama ; kontingen (boleh tempel dari Excel)');
+            UI.setText($('b-label'), m === 'partai' ? 'Data partai — satu baris satu partai (boleh tempel dari Excel)' : 'Data peserta');
+            $('b-text').placeholder = m === 'partai'
+                ? 'Partai [Tab atau ;] Kuning [;] Kontingen Kuning [;] Biru [;] Kontingen Biru [; Kelas opsional]\n1 ; Andi ; Banda Aceh ; Budi ; Pidie\nKosongkan kolom Partai (4 kolom saja) = nomor otomatis'
+                : 'Nama peserta [Tab atau ;] Kontingen\nNama peserta ; Kontingen ; Kelas (opsional)';
+            paintBulk();
+        };
+        document.querySelectorAll('#b-mode [data-bmode]').forEach(b => { b.onclick = () => setBMode(b.dataset.bmode); });
+        ['b-babak', 'b-timer', 'b-tam', 'b-arena'].forEach(id => { $(id).addEventListener('input', paintBulk); $(id).addEventListener('change', paintBulk); });
 
         function renderData(s) {
             const opts = s.fightList.filter(e => e.status === 'akan'),
@@ -450,7 +528,8 @@
     }
 
     /* peserta terdaftar yang belum punya bagan */
-    const roster = peserta.filter(p => ok(p.kelas, p.kategori) && !draws[BAGAN.keyOf(p.kategori, p.kelas)]);
+    const inP = p => entries.some(e => low(e.kelas) === low(p.kelas) && [e.red, e.blue].some(x => low(x.nama) === low(p.nama) && low(x.kontingen) === low(p.kontingen)));
+    const roster = peserta.filter(p => ok(p.kelas, p.kategori) && !draws[BAGAN.keyOf(p.kategori, p.kelas)] && !inP(p));
     const rSig = q + '|' + qk + '#' + roster.map(p => p.id + p.nama + p.kelas).join(',');
     if (bgRosterSig !== rSig) {
       bgRosterSig = rSig;

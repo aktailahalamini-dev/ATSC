@@ -33,6 +33,10 @@
             <section class="pane" id="pane-monitor">
                 <div class="card" id="pickCard">
                     <h2>PILIH PARTAI BERIKUTNYA</h2>
+                    <div class="pick-filter">
+                        <label class="field"><span>Kelas yang main hari ini (ketik, kosong = semua)</span><input id="pickKelas" list="dl-kelas" placeholder="Kelas A" autocomplete="off"></label>
+                        <label class="field"><span>Kategori (Putra / Putri, kosong = semua)</span><input id="pickKat" list="dl-bgkat" placeholder="Putra" autocomplete="off"></label>
+                    </div>
                     <div class="pick">
                         <label class="field"><span>Partai (status "Akan bertanding")</span><select id="pickSel"></select></label>
                         <button class="btn btn-primary" id="pickBtn">Tampilkan di Arena</button>
@@ -108,14 +112,24 @@
                             <div class="actions"><button class="btn btn-danger" type="button" id="e-del">Hapus Partai</button><button class="btn btn-primary" type="submit">SIMPAN PERUBAHAN</button></div>
                         </form>
                         <div id="bulkPanel">
-                            <label class="field"><span>Input keseluruhan data — satu baris satu peserta: nama ; kontingen (boleh tempel dari Excel)</span></label>
+                            <div class="b-mode" id="b-mode">
+                                <button class="btn active" type="button" data-bmode="peserta">Peserta</button>
+                                <button class="btn" type="button" data-bmode="partai">Partai (Versus)</button>
+                            </div>
+                            <label class="field"><span id="b-intro">Input keseluruhan data — satu baris satu peserta: nama ; kontingen (boleh tempel dari Excel)</span></label>
                             <div class="grid">
                                 <label class="field"><span>Kategori (ketik sendiri, mis. Dewasa Putra)</span><input id="b-kat" list="dl-bkat" placeholder="Dewasa Putra" autocomplete="off"></label>
                                 <label class="field"><span>Kelas (ketik sendiri, mis. Kelas A)</span><input id="b-kelas" list="dl-kelas" placeholder="Kelas A" autocomplete="off"></label>
                             </div>
                             <datalist id="dl-bkat"><option value="Dewasa Putra"><option value="Dewasa Putri"><option value="Remaja Putra"><option value="Remaja Putri"><option value="Usia Dini Putra"><option value="Usia Dini Putri"></datalist>
                             <p class="muted" style="margin:-4px 0 8px">Kategori dan kelas di atas berlaku untuk semua baris. Baris yang punya kelas sendiri (kolom ke-3) memakai kelasnya sendiri.</p>
-                            <label class="field"><span>Data peserta</span>
+                            <div class="grid" id="bPartaiOpts" hidden>
+                                <label class="field"><span>Babak</span><select id="b-babak"><option>1</option><option>2</option><option>3</option></select></label>
+                                <label class="field"><span>Timer per babak (menit)</span><input id="b-timer" type="number" min="0.1" step="0.1" value="2"></label>
+                                <label class="field"><span>Babak tambahan (menit; 0 = tidak ada)</span><input id="b-tam" type="number" min="0" step="0.1" value="1"></label>
+                                <label class="field"><span>Arena</span><select id="b-arena"><option value="">Bebas (Arena 1 &amp; 2)</option><option value="1">Arena 1</option><option value="2">Arena 2</option></select></label>
+                            </div>
+                            <label class="field"><span id="b-label">Data peserta</span>
                                 <textarea id="b-text" rows="8" placeholder="Nama peserta [Tab atau ;] Kontingen&#10;Nama peserta ; Kontingen ; Kelas (opsional)"></textarea></label>
                             <p class="bulk-sum muted" id="bSummary">Belum ada data.</p>
                             <ul class="err-list" id="bulkErr" hidden></ul>

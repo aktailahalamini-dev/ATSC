@@ -319,3 +319,9 @@ details.card summary {
     font: 900 .9rem var(--font-num);
     color: var(--muted);
 }
+/* mode input keseluruhan + filter kelas di MONITOR */
+.b-mode { display: flex; gap: 8px; margin: 0 0 12px; }
+.b-mode .btn { padding: 8px 16px; }
+.b-mode .btn.active { background: linear-gradient(135deg, var(--gold-2), var(--gold) 55%, #b98a10); color: #1a1405; border-color: var(--gold); font-weight: 800; }
+.pick-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+@media (max-width: 560px) { .pick-filter { grid-template-columns: 1fr; } }
