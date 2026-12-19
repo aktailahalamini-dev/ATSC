@@ -28,7 +28,7 @@ const ATSC_AUTH = (() => {
     [1, 2].forEach(ar => {
         USERS.push({ u: `a${ar}dewan`, p: SANDI.dewanFight, role: 'dewan', mode: 'fight', arena: ar, name: `Dewan Fight — Arena ${ar}` });
         USERS.push({ u: `a${ar}senidewan`, p: SANDI.dewanSeni, role: 'dewan', mode: 'seni', arena: ar, name: `Dewan Seni — Arena ${ar}` });
-        for (let j = 1; j <= 4; j++) USERS.push({ u: `a${ar}atsc${j}`, p: SANDI.juriFight, role: 'juri', mode: 'fight', arena: ar, no: j, name: `Juri ${j} — Fight Arena ${ar}` });
+        USERS.push({ u: `a${ar}seniatsc${j}`, p: SANDI.juriSeni, role: 'juri', mode: 'seni', arena: ar, no: j, name: `Juri ${j} — Seni Arena ${ar}` });
         for (let j = 1; j <= 5; j++) {
             USERS.push({ u: `a${ar}senijuri${j}`, p: SANDI.juriSeni, role: 'juri', mode: 'seni', arena: ar, no: j, name: `Juri ${j} — Seni Arena ${ar}` });
         }
