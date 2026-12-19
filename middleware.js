@@ -5,7 +5,7 @@
 import { next } from '@vercel/functions';
 import { timingSafeEqual, createHmac } from 'node:crypto';
 
-const HARI = 30;
+const HARI = 0.5; // berapa hari cookie berlaku (0.5 = 12 jam)
 const COOKIE = 'atsc_gate';
 
 // Halaman yang boleh dibuka TANPA login (kosongkan kalau semua harus login).
@@ -52,7 +52,7 @@ export default function middleware(request) {
         if (i > -1 && sama(dec.slice(0, i), U) && sama(dec.slice(i + 1), P)) {
             const exp = Date.now() + HARI * 864e5;
             return next({
-                headers: { 'Set-Cookie': `${COOKIE}=${exp}.${tanda(exp, U, P)}; Max-Age=${HARI * 86400}; Path=/; HttpOnly; Secure; SameSite=Lax` }
+                headers: { 'Set-Cookie': `${COOKIE}=${exp}.${tanda(exp, U, P)}; Path=/; HttpOnly; Secure; SameSite=Lax` }
             });
         }
     }
