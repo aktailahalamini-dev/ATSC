@@ -299,6 +299,53 @@
             }
         };
 
+
+        /* ---------------- INPUT MASSAL PESERTA (UBAH DATA) ---------------- */
+        const bVal = id => $(id).value.trim();
+        /* pisah baris: ; atau Tab. 2 kolom = nama, kontingen. 3 kolom = + kelas. 4 kolom (format lama) = + kategori, kelas */
+        function parseBulk() {
+            const ok = [], bad = [], seen = {}, exist = ATSC.load().loting.peserta, dKat = bVal('b-kat'), dKelas = bVal('b-kelas');
+            let own = 0;
+            $('b-text').value.split(/\r?\n/).forEach((raw, i) => {
+                if (!raw.trim()) return;
+                const c = raw.split(/[;\t]/).map(x => x.trim());
+                const nama = c[0] || '', kont = c[1] || '';
+                let kat = '', kelas = '';
+                if (c.length >= 4) { kat = c[2]; kelas = c[3]; } else kelas = c[2] || '';
+                const katRaw = kat || dKat, katF = FD.normKat(katRaw), kelasF = kelas || dKelas;
+                const why = !nama ? 'nama kosong' : !kont ? 'kontingen kosong' : !katRaw ? 'kategori kosong (isi kolom Kategori di atas)' : !katF ? 'kategori "' + katRaw + '" tidak dikenali (contoh: Dewasa Putra)' : !kelasF ? 'kelas kosong (isi kolom Kelas di atas)' : '';
+                if (why) { bad.push('Baris ' + (i + 1) + ': ' + why + '.'); return; }
+                const sig = [nama, kont, katF, kelasF].map(low).join('|');
+                if (seen[sig] || exist.some(p => [p.nama, p.kontingen, p.kategori, p.kelas].map(low).join('|') === sig)) { bad.push('Baris ' + (i + 1) + ': ' + nama + ' sudah terdaftar (dilewati).'); return; }
+                seen[sig] = 1; if (kelas && low(kelas) !== low(dKelas)) own++;
+                ok.push({ nama, kont, kat: katF, kelas: kelasF });
+            });
+            return { ok, bad, own, dKat, dKelas };
+        }
+        const bTarget = p => (p.dKat ? (FD.normKat(p.dKat) || p.dKat) : 'kategori dari tiap baris') + ' · ' + (p.dKelas || 'kelas dari tiap baris');
+        function paintBulk() {
+            const p = parseBulk(), go = $('b-go');
+            UI.setText($('bSummary'), p.ok.length || p.bad.length
+                ? p.ok.length + ' peserta siap diimpor ke ' + bTarget(p) + (p.own ? ' (' + p.own + ' baris memakai kelas sendiri)' : '') + (p.bad.length ? ' · ' + p.bad.length + ' baris dilewati/bermasalah' : '') + '.'
+                : 'Belum ada data.');
+            showErr('bulkErr', p.bad.slice(0, 8).concat(p.bad.length > 8 ? ['…dan ' + (p.bad.length - 8) + ' baris lain.'] : []));
+            go.disabled = !p.ok.length;
+            UI.setText(go, p.dKelas ? 'Impor Semua Data ke ' + p.dKelas : 'Impor Semua Data');
+            return p;
+        }
+        ['b-kat', 'b-kelas', 'b-text'].forEach(id => $(id).addEventListener('input', paintBulk));
+        $('b-go').onclick = async () => {
+            if (!guard()) return;
+            const p = paintBulk(); if (!p.ok.length) return;
+            const c = await UI.confirmDialog({ title: 'Impor peserta?', okText: 'Impor', html: '<p><b>' + p.ok.length + '</b> peserta siap diimpor ke <b>' + esc(bTarget(p)) + '</b>.</p>' + (p.bad.length ? '<p>' + p.bad.length + ' baris bermasalah akan dilewati.</p>' : '') });
+            if (!c.ok) return;
+            const r = FD.importPeserta(p.ok.map(x => [x.nama, x.kont, x.kat, x.kelas].join(';')).join('\n'));
+            UI.toast(r.msg, r.ok ? 'ok' : 'err');
+            if (r.ok) $('b-text').value = '';
+            paintBulk(); render();
+        };
+        paintBulk();
+
         function renderData(s) {
             const opts = s.fightList.filter(e => e.status === 'akan'),
                 key = opts.map(e => e.id + e.partai).join(',');
@@ -367,13 +414,60 @@
 
   /* ---------------- BAGAN FIGHTER ---------------- */
   $('bgSel').onchange = () => { bgKey = ''; render(); };
+  /* ---- filter Kelas (diketik sendiri) + daftar partai di halaman BAGAN FIGHTER ---- */
+  let bgRosterSig = '', bgPartaiSig = '', bgInfoSig = '';
+  ['bgKelasIn', 'bgKatIn'].forEach(id => $(id).addEventListener('input', () => { bgKey = ''; $('bgSel')._k = ''; bgRosterSig = ''; bgPartaiSig = ''; bgInfoSig = ''; render(); }));
   function renderBagan(s) {
-   const keys = Object.keys((s && s.loting && s.loting.draws) || {}), sig = keys.join('|');
-    if ($('bgSel')._k !== sig) { const cur = $('bgSel').value; $('bgSel')._k = sig;
-      $('bgSel').innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(s.loting.draws[k].kategori)} — ${esc(s.loting.draws[k].kelas)}</option>`).join(''); if (keys.includes(cur)) $('bgSel').value = cur; }
-    $('bgNone').hidden = keys.length > 0; $('bgSel').parentNode.hidden = !keys.length;
-    const d = s.loting.draws[$('bgSel').value];
+    const draws = (s && s.loting && s.loting.draws) || {}, peserta = (s && s.loting && s.loting.peserta) || [], entries = (s && s.fightList) || [];
+    const typed = $('bgKelasIn').value.trim(), q = low(typed);
+    const match = k => !q || low(k).includes(q);
+    const typedK = $('bgKatIn').value.trim(), qk = low(typedK), matchK = k => !qk || low(k).includes(qk), ok = (kelas, kat) => match(kelas) && matchK(kat);
+
+    /* bagan hasil loting (kalau ada) untuk kelas yang diketik */
+    const keys = Object.keys(draws).filter(k => ok(draws[k].kelas, draws[k].kategori)), sig = q + '|' + qk + '#' + keys.join('|');
+    if ($('bgSel')._k !== sig) {
+      const cur = $('bgSel').value; $('bgSel')._k = sig;
+      $('bgSel').innerHTML = keys.map(k => '<option value="' + esc(k) + '">' + esc(draws[k].kategori) + ' — ' + esc(draws[k].kelas) + '</option>').join('');
+      if (keys.includes(cur)) $('bgSel').value = cur;
+    }
+    $('bgSel').parentNode.hidden = !keys.length;
+    const d = draws[$('bgSel').value];
     UI.setHTML($('bgView'), d ? BAGAN.render(d, FD.pmap(s), s.fightList) : '');
+
+    /* daftar partai: "PARTAI n" di atas Kuning VS Biru */
+    const list = entries.filter(e => ok(e.kelas, e.kategori)).sort((a, b) => (parseInt(a.partai, 10) || 0) - (parseInt(b.partai, 10) || 0));
+    const pSig = q + '|' + qk + '#' + JSON.stringify(list.map(e => [e.id, e.partai, e.status, e.arena, e.kelas, e.red.nama, e.red.kontingen, e.blue.nama, e.blue.kontingen, e.hasil ? e.hasil.red + ':' + e.hasil.blue : '']));
+    if (bgPartaiSig !== pSig) {
+      bgPartaiSig = pSig;
+      const stat = e => e.status === 'sudah' ? 'Sudah' + (e.hasil ? ' · ' + e.hasil.red + ':' + e.hasil.blue : '') : e.status === 'tampil' ? 'Tampil · Arena ' + e.arena : 'Akan · ' + (e.arena ? 'Arena ' + e.arena : 'Bebas');
+      UI.setHTML($('bgPartai'), list.length
+        ? '<p class="muted" style="margin:14px 0 8px">Daftar partai: <b>' + list.length + ' partai</b></p><div class="bg-partai">' + list.map(e =>
+          '<div class="partai-card"><div class="pc-head"><b>PARTAI ' + esc(e.partai) + '</b><span class="pc-tag">' + esc(stat(e)) + '</span></div>' +
+          '<div class="pc-body"><div class="pc-side r"><b>' + esc(e.red.nama) + '</b><small>' + esc(e.red.kontingen) + '</small></div><div class="pc-vs">VS</div>' +
+          '<div class="pc-side b"><b>' + esc(e.blue.nama) + '</b><small>' + esc(e.blue.kontingen) + '</small></div></div>' +
+          '<small class="muted">' + esc(e.kategori) + ' · ' + esc(e.kelas) + '</small></div>').join('') + '</div>'
+        : '');
+    }
+
+    /* peserta terdaftar yang belum punya bagan */
+    const roster = peserta.filter(p => ok(p.kelas, p.kategori) && !draws[BAGAN.keyOf(p.kategori, p.kelas)]);
+    const rSig = q + '|' + qk + '#' + roster.map(p => p.id + p.nama + p.kelas).join(',');
+    if (bgRosterSig !== rSig) {
+      bgRosterSig = rSig;
+      const groups = {};
+      roster.forEach(p => { (groups[p.kelas + ' · ' + p.kategori] = groups[p.kelas + ' · ' + p.kategori] || []).push(p); });
+      const gk = Object.keys(groups).sort((a, b) => a.localeCompare(b, 'id', { numeric: true }));
+      UI.setHTML($('bgRoster'), roster.length
+        ? '<p class="muted" style="margin:14px 0 8px">Peserta terdaftar (belum ada bagan): <b>' + roster.length + ' peserta</b></p><div class="bg-roster">' +
+          gk.map(g => '<div class="lot-box"><h3>' + esc(g.toUpperCase()) + ' <small>' + groups[g].length + ' peserta</small></h3><ol>' +
+            groups[g].map(p => '<li><span><b>' + esc(p.nama) + '</b><small>' + esc(p.kontingen) + '</small></span></li>').join('') + '</ol></div>').join('') + '</div>'
+        : '');
+    }
+
+    const info = ((typed || typedK) ? [typedK && 'Kategori "' + typedK + '"', typed && 'Kelas "' + typed + '"'].filter(Boolean).join(' · ') : 'Semua kelas dan kategori') + ': ' + peserta.filter(p => ok(p.kelas, p.kategori)).length + ' peserta · ' + list.length + ' partai' + (keys.length ? ' · ' + keys.length + ' bagan' : '');
+    if (bgInfoSig !== info) { bgInfoSig = info; UI.setText($('bgInfo'), info); }
+    $('bgNone').hidden = keys.length > 0 || roster.length > 0 || list.length > 0;
+    UI.setText($('bgNone'), (typed || typedK) ? 'Belum ada peserta, partai, atau bagan untuk filter ini.' : 'Belum ada peserta, partai, atau bagan.');
   }
 
   function render() {

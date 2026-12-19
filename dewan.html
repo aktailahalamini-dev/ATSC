@@ -98,14 +98,30 @@
                     </form>
                 </div>
                 <div class="card">
-                    <h2>DATA YANG AKAN BERTANDING</h2>
-                    <form id="editForm" novalidate>
-                        <label class="field"><span>Pilih partai yang diubah</span><select id="e-pick"></select></label>
-                        <div id="editFields" style="margin-top:12px"></div>
-                        <p class="muted" id="editNote" hidden>Partai hasil bagan: hanya nomor partai, babak, dan timer yang dapat diubah (peserta diatur lewat Loting).</p>
-                        <ul class="err-list" id="editErr" hidden></ul>
-                        <div class="actions"><button class="btn btn-danger" type="button" id="e-del">Hapus Partai</button><button class="btn btn-primary" type="submit">SIMPAN PERUBAHAN</button></div>
-                    </form>
+                    <h2>UBAH DATA</h2>
+                    <div class="two-col">
+                        <form id="editForm" novalidate>
+                            <label class="field"><span>Pilih partai yang diubah</span><select id="e-pick"></select></label>
+                            <div id="editFields" style="margin-top:12px"></div>
+                            <p class="muted" id="editNote" hidden>Partai hasil bagan: hanya nomor partai, babak, dan timer yang dapat diubah (peserta diatur lewat Loting).</p>
+                            <ul class="err-list" id="editErr" hidden></ul>
+                            <div class="actions"><button class="btn btn-danger" type="button" id="e-del">Hapus Partai</button><button class="btn btn-primary" type="submit">SIMPAN PERUBAHAN</button></div>
+                        </form>
+                        <div id="bulkPanel">
+                            <label class="field"><span>Input keseluruhan data — satu baris satu peserta: nama ; kontingen (boleh tempel dari Excel)</span></label>
+                            <div class="grid">
+                                <label class="field"><span>Kategori (ketik sendiri, mis. Dewasa Putra)</span><input id="b-kat" list="dl-bkat" placeholder="Dewasa Putra" autocomplete="off"></label>
+                                <label class="field"><span>Kelas (ketik sendiri, mis. Kelas A)</span><input id="b-kelas" list="dl-kelas" placeholder="Kelas A" autocomplete="off"></label>
+                            </div>
+                            <datalist id="dl-bkat"><option value="Dewasa Putra"><option value="Dewasa Putri"><option value="Remaja Putra"><option value="Remaja Putri"><option value="Usia Dini Putra"><option value="Usia Dini Putri"></datalist>
+                            <p class="muted" style="margin:-4px 0 8px">Kategori dan kelas di atas berlaku untuk semua baris. Baris yang punya kelas sendiri (kolom ke-3) memakai kelasnya sendiri.</p>
+                            <label class="field"><span>Data peserta</span>
+                                <textarea id="b-text" rows="8" placeholder="Nama peserta [Tab atau ;] Kontingen&#10;Nama peserta ; Kontingen ; Kelas (opsional)"></textarea></label>
+                            <p class="bulk-sum muted" id="bSummary">Belum ada data.</p>
+                            <ul class="err-list" id="bulkErr" hidden></ul>
+                            <div class="actions"><button class="btn btn-primary" type="button" id="b-go" disabled>Impor Semua Data</button></div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -137,17 +153,25 @@
             <section class="pane" id="pane-bagan" hidden>
                 <div class="card">
                     <h2>BAGAN FIGHTER</h2>
+                    <div class="grid" style="max-width:900px;margin-top:8px">
+                        <label class="field"><span>Kelas (ketik sendiri, mis. Kelas A — kosongkan untuk semua)</span><input id="bgKelasIn" list="dl-kelas" placeholder="Kelas A" autocomplete="off"></label>
+                        <label class="field"><span>Kategori (ketik sendiri: Putra / Putri, atau mis. Dewasa Putra)</span><input id="bgKatIn" list="dl-bgkat" placeholder="Putra" autocomplete="off"></label>
+                        <datalist id="dl-bgkat"><option value="Putra"><option value="Putri"><option value="Dewasa Putra"><option value="Dewasa Putri"><option value="Remaja Putra"><option value="Remaja Putri"><option value="Usia Dini Putra"><option value="Usia Dini Putri"></datalist>
+                    </div>
+                    <p class="muted" id="bgInfo"></p>
                     <label class="field" style="max-width:420px"><span>Pilih bagan hasil loting</span><select id="bgSel"></select></label>
                     <p class="muted" id="bgNone" hidden>Belum ada bagan. Lakukan loting dan "simpan hasil" di dasbor Loting.</p>
                     <div class="zoom-bar" data-zoom-target="bgView"><span class="muted">Perbesar/perkecil bagan:</span><button type="button" class="btn btn-ghost" data-z="out" aria-label="Perkecil">−</button><span class="zv">100%</span><button type="button" class="btn btn-ghost" data-z="in" aria-label="Perbesar">+</button>
-                        <button
-                            type="button" class="btn btn-ghost" data-z="fit">Muat layar</button><button type="button" class="btn btn-ghost" data-z="reset">100%</button></div>
+                        <button type="button" class="btn btn-ghost" data-z="fit">Muat layar</button><button type="button" class="btn btn-ghost" data-z="reset">100%</button></div>
                     <div id="bgView" style="margin-top:12px"></div>
+                    <div id="bgPartai"></div>
+                    <div id="bgRoster"></div>
                 </div>
             </section>
         </main>
     </div>
-    <script src="js/supabase-sync.js"></script><script src="js/arena-data.js"></script>
+    <script src="js/supabase-sync.js"></script>
+    <script src="js/arena-data.js"></script>
     <script src="js/timer.js"></script>
     <script src="js/auth-demo.js"></script>
     <script src="js/results.js"></script>
