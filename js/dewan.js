@@ -47,7 +47,7 @@
             return `<article class="card jcard"><h3>JURI ${no} <small>${esc(m ? m.juri[no - 1] : '')}</small></h3>
       <span class="badge" data-ok="${j.revision ? 1 : 0}">${j.revision ? 'Sudah Menilai' : 'Belum Menilai'}</span>
       <table><thead><tr><th></th><th class="r">Kuning</th><th class="b">Biru</th></tr></thead><tbody>
-           ${ATSC.RULES.techButtons.map((b, i) => row(b.show, s => s.tech[i] + '×')).join('')}${row('nilai', s => ATSC_RESULTS.techOf(s))}${ATSC.RULES.penaltyBtns.map(b => row(b.label, s => (s[b.key][b.idx] ? (b.pts || 'Ya') : 0))).join('')}</tbody></table>
+           ${ATSC.RULES.techButtons.map((b, i) => row(b.show, s => s.tech[i] + '×')).join('')}${row('nilai', s => ATSC_RESULTS.techOf(s))}${ATSC.RULES.penaltyBtns.map(b => row(b.label, s => b.key === 't' ? (ATSC_RESULTS.tc(s.t[b.idx]) ? ATSC_RESULTS.tc(s.t[b.idx]) * b.pts + ' (' + ATSC_RESULTS.tc(s.t[b.idx]) + '×)' : 0) : (s[b.key][b.idx] ? (b.pts || 'Ya') : 0))).join('')}</tbody></table>
       <small>Input terakhir: ${UI.fmtTime(j.submittedAt)}</small></article>`;
         }
 

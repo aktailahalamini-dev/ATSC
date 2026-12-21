@@ -1685,3 +1685,9 @@ th.r,
         grid-template-rows: 1fr 36px;
     }
 }
+/* TG1/TG2: hitungan (maks 4 per babak) + tombol -1 */
+.tg-wrap { display: grid; grid-template-rows: 1fr auto; gap: 4px; min-width: 0; }
+.tg-undo { min-height: 30px; border-radius: 10px; border: 2px solid #ff8a95; background: var(--red, #e0303f); color: #fff; font: 800 .95rem var(--font-num, inherit); touch-action: manipulation; cursor: pointer; }
+.tg-undo:active:not(:disabled) { filter: brightness(1.25); transform: scale(.94); }
+.tg-undo:disabled { opacity: .35; cursor: not-allowed; }
+.pen-btn .tgc { font-style: normal; font-size: .6em; font-weight: 800; opacity: .95; }

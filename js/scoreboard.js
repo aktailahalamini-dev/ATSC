@@ -11,7 +11,7 @@
 
     const pill = (t, on) => `<span class="pill${on ? ' on' : ''}">${t}</span>`;
     /* Tombol T1 T2 P1 P2 menyala bila sah (>= 2 juri) */
-    const penHTML = s => R.penaltyBtns.map(b => `<span class="pill${(s[b.key] || [])[b.idx] ? ' on' : ''}${b.key === 'dis' ? ' dis' : ''}" title="${b.name}">${b.label}</span>`).join('');
+    const penHTML = s => R.penaltyBtns.map(b => { const v = (s[b.key] || [])[b.idx]; return `<span class="pill${v ? ' on' : ''}${b.key === 'dis' ? ' dis' : ''}" title="${b.name}">${b.label}${b.key === 't' && v > 1 ? '×' + v : ''}</span>`; }).join('');
 
     function render() {
         const a = ATSC.getArena(n),

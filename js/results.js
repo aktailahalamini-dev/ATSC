@@ -10,9 +10,10 @@ const ATSC_RESULTS = (() => {
     const fmtScore = x => (Number.isInteger(x) ? String(x) : x.toFixed(1));
     /* nilai ke-q terbesar: sebuah nilai "diakui" bila >= q juri mencapainya */
     const lvl = (vals, q) => { const s = vals.slice().sort((x, y) => y - x); return s.length >= q ? s[q - 1] : 0; };
+    const tc = v => (v === true ? 1 : Math.max(0, Math.min(4, Math.floor(+v || 0))));   // hitungan TG (data lama: true = 1)
     const techOf = side => side.tech.reduce((t, c, i) => t + c * R().techButtons[i].pts, 0);
 
-    const penOf = side => R().penaltyBtns.reduce((t, b) => t + ((side[b.key] || [])[b.idx] ? b.pts : 0), 0);
+    const penOf = side => R().penaltyBtns.reduce((t, b) => t + (b.key === 't' ? tc((side.t || [])[b.idx]) * b.pts : ((side[b.key] || [])[b.idx] ? b.pts : 0)), 0);
     /* Nilai milik satu juri sendiri (belum tentu sah) */
     const ownOf = side => techOf(side) + penOf(side);
 
@@ -25,11 +26,11 @@ const ATSC_RESULTS = (() => {
         const carry = (a.carry && a.carry[key]) || { t: [false, false], p: [false, false], dis: [false] };
         const tech = R().techButtons.reduce((t, b, i) => t + lvl(js.map(j => j[key].tech[i]), q) * b.pts, 0);
         const flag = f => [0, 1].map(k => !!(carry[f] && carry[f][k]) || lvl(js.map(j => ((j[key][f] || [])[k] ? 1 : 0)), q) === 1);
-        const t = flag('t'),
+        const t = [0, 1].map(k => lvl(js.map(j => tc((j[key].t || [])[k])), q)),   // TG: hitungan sah (>= quorum juri), maks 4 per babak
             p = flag('p'),
             dis = flag('dis'),
-            fl = { t, p, dis };
-        const penTotal = R().penaltyBtns.reduce((x, b) => x + (fl[b.key][b.idx] && !(carry[b.key] && carry[b.key][b.idx]) ? b.pts : 0), 0);
+            fl = { p, dis };
+        const penTotal = R().penaltyBtns.reduce((x, b) => x + (b.key === 't' ? t[b.idx] * b.pts : (fl[b.key][b.idx] && !(carry[b.key] && carry[b.key][b.idx]) ? b.pts : 0)), 0);
         const score = r1(tech + penTotal),
             prev = (a.rounds || []).reduce((s, r) => s + r[key].score, 0);
         return { tech, t, p, dis: dis[0], penTotal, score, total: r1(prev + score), judges: js.filter(j => j.submittedAt).length };
@@ -105,5 +106,5 @@ const ATSC_RESULTS = (() => {
         if (!r) return '-';
         return r.winnerSide ? `${a.match[r.winnerSide].nama} (Sudut ${r.winnerSide === 'red' ? 'Kuning' : 'Biru'}), dasar: ${r.basis}` : `Seri/belum ada pemenang, dasar: ${r.basis}`;
     }
-    return { compute, roundsList, archiveRound, fmtScore, confirm, describe, techOf, ownOf };
+    return { compute, roundsList, archiveRound, fmtScore, confirm, describe, techOf, ownOf, tc };
 })();

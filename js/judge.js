@@ -16,7 +16,7 @@
     <div class="tech-grid">${R.techButtons.map((b, i) => `<div class="tech">
       <button class="tech-btn" data-act="tech" data-side="${key}" data-i="${i}"><span class="tl">${b.label}</span><span class="tv">${b.show}</span><span class="tc" data-c="${i}">×0</span></button>
       <button class="tech-undo" data-act="undo" data-side="${key}" data-i="${i}" aria-label="Batalkan satu ${b.label}">−1</button></div>`).join('')}</div>
-    <div class="pen-row">${R.penaltyBtns.map(b => `<button class="pen-btn" data-act="pen" data-side="${key}" data-f="${b.key}" data-i="${b.idx}" data-pen="${b.key}${b.idx}" title="${b.name}"><span>${b.label}</span>${b.pts ? `<small>${b.pts}</small>` : ""}</button>`).join('')}</div>
+    <div class="pen-row">${R.penaltyBtns.map(b => { const bt = `<button class="pen-btn" data-act="${b.key === 't' ? 'tg' : 'pen'}" data-side="${key}" data-f="${b.key}" data-i="${b.idx}" data-pen="${b.key}${b.idx}" title="${b.name}"><span>${b.label}</span>${b.pts ? `<small>${b.pts}</small>` : ""}${b.key === 't' ? '<em class="tgc" data-tgc>×0</em>' : ''}</button>`; return b.key === 't' ? `<div class="tg-wrap">${bt}<button class="tg-undo" type="button" data-act="tgundo" data-side="${key}" data-f="t" data-i="${b.idx}" aria-label="Batalkan satu ${b.label}">−1</button></div>` : bt; }).join('')}</div>
     <div class="side-sum">Input Anda: <b data-sum>0</b> · Nilai sah (≥2 juri): <b data-ofc>0</b></div></section>`;
   $('redSide').innerHTML = sideHTML('red', 'SUDUT KUNING');
   $('blueSide').innerHTML = sideHTML('blue', 'SUDUT BIRU');
@@ -41,12 +41,14 @@
       const root = document.querySelector(`.jside.${k}`), d = rec[k];
       root.querySelectorAll('[data-c]').forEach(e => UI.setText(e, '×' + d.tech[+e.dataset.c]));
             const cr = (a.carry && a.carry[k]) || {};
-      root.querySelectorAll('.pen-btn').forEach(e => { const car = !!(cr[e.dataset.f] || [])[+e.dataset.i]; e.classList.toggle('carried', car); e.classList.toggle('on', car || !!(d[e.dataset.f] || [])[+e.dataset.i]); });
+      root.querySelectorAll('.pen-btn').forEach(e => { if (e.dataset.f === 't') { const n = ATSC_RESULTS.tc((d.t || [])[+e.dataset.i]); e.classList.remove('carried'); e.classList.toggle('on', n > 0); const c = e.querySelector('[data-tgc]'); if (c) UI.setText(c, '×' + n); e.dataset.n = n; return; } const car = !!(cr[e.dataset.f] || [])[+e.dataset.i]; e.classList.toggle('carried', car); e.classList.toggle('on', car || !!(d[e.dataset.f] || [])[+e.dataset.i]); });
       UI.setText(root.querySelector('[data-sum]'), ATSC_RESULTS.ownOf(d));
       UI.setText(root.querySelector('[data-ofc]'), ATSC_RESULTS.fmtScore(sc[k].score));
       root.querySelectorAll('button').forEach(b => b.disabled = !ok);
             root.querySelectorAll('.pen-btn[data-f="dis"]').forEach(b => { b.disabled = !ok || !(d.p[1] || (cr.p || [])[1]); });   // DIS hanya setelah P2
       root.querySelectorAll('.pen-btn.carried').forEach(b => { b.disabled = true; });                                    // hukuman babak lalu terkunci
+      root.querySelectorAll('.pen-btn[data-f="t"]').forEach(b => { const mx = ATSC.RULES.penaltyBtns.find(x => x.key === 't' && x.idx === +b.dataset.i).max || 4; b.disabled = !ok || +b.dataset.n >= mx; });
+      root.querySelectorAll('.tg-undo').forEach(b => { const pb = root.querySelector('.pen-btn[data-f="t"][data-i="' + b.dataset.i + '"]'); b.disabled = !ok || !(pb && +pb.dataset.n); });
     });
     const be = $('jSent');
     UI.setText(be, rec.revision > 0 ? 'Tersimpan otomatis' : 'Belum ada input');
@@ -64,6 +66,10 @@
       const rec = a.scores[no], d = rec[side];
       if (b.dataset.act === 'tech') d.tech[i]++;
       else if (b.dataset.act === 'undo') d.tech[i] = Math.max(0, d.tech[i] - 1);
+      else if (b.dataset.act === 'tg' || b.dataset.act === 'tgundo') {
+        d.t = d.t || [0, 0]; const v = ATSC_RESULTS.tc(d.t[i]), mx = ATSC.RULES.penaltyBtns.find(x => x.key === 't' && x.idx === i).max || 4;
+        d.t[i] = b.dataset.act === 'tg' ? Math.min(mx, v + 1) : Math.max(0, v - 1);   // TG: hitung, maks 4 per babak
+      }
       else if (b.dataset.act === 'pen') {
         const f = b.dataset.f; d[f] = d[f] || [false, false];
                 const cr = (a.carry && a.carry[side]) || {};

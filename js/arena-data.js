@@ -25,8 +25,8 @@ const ATSC = (() => {
         // Tombol bawah remot: T1 -10, T2 -20, P1 -30, P2 -40 (dijumlahkan bila beberapa aktif). DIS = diskualifikasi
         // (hanya bisa ditekan setelah P2). pts = pengurang skor saat sah (angka negatif).
         penaltyBtns: [
-            { key: 't', idx: 0, label: 'TG1', name: 'Teguran 1', pts: -10 },
-            { key: 't', idx: 1, label: 'TG2', name: 'Teguran 2', pts: -20 },
+            { key: 't', idx: 0, label: 'TG1', name: 'Teguran 1', pts: -10, max: 4 },
+            { key: 't', idx: 1, label: 'TG2', name: 'Teguran 2', pts: -20, max: 4 },
             { key: 'p', idx: 0, label: 'PR1', name: 'Peringatan 1', pts: -30 },
             { key: 'p', idx: 1, label: 'PR2', name: 'Peringatan 2', pts: -40 },
             { key: 'dis', idx: 0, label: 'DIS', name: 'Diskualifikasi', pts: 0 } // aktif setelah P2; pelanggaran lagi = diskualifikasi
@@ -49,7 +49,7 @@ const ATSC = (() => {
         cacheObj = null;
     const clone = o => JSON.parse(JSON.stringify(o));
 
-    const emptySide = () => ({ tech: [0, 0, 0, 0], t: [false, false], p: [false, false], dis: [false] });
+    const emptySide = () => ({ tech: [0, 0, 0, 0], t: [0, 0], p: [false, false], dis: [false] });
     const emptyJudge = () => ({ red: emptySide(), blue: emptySide(), submittedAt: null, revision: 0 });
 
     function emptyScores() {
