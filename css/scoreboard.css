@@ -55,3 +55,7 @@
 /* Baris T1 T2 P1 P2 di papan skor */
 .pen { display: flex; justify-content: space-around; gap: 10px; }
 .pen .pill { font-size: clamp(1rem, 2.2vw, 1.8rem); padding: 8px 14px; min-width: 3em; }
+
+/* TG: jumlah tekan + pengurangan nilai */
+.pill.tg { line-height: 1.15; padding-top: 6px; padding-bottom: 6px; min-width: 4.2em; }
+.pill.tg small { display: block; margin-top: 2px; font-size: .9em; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
