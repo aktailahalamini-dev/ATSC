@@ -62,7 +62,7 @@ const ATSC_RESULTS = (() => {
             blue: { tech: sc.blue.tech, pen: sc.blue.penTotal, score: sc.blue.score },
             judges: JSON.parse(JSON.stringify(a.scores))
         });
-        a.carry = { red: { t: sc.red.t.slice(), p: sc.red.p.slice(), dis: [sc.red.dis] }, blue: { t: sc.blue.t.slice(), p: sc.blue.p.slice(), dis: [sc.blue.dis] } };
+        a.carry = { red: { t: [false, false], p: sc.red.p.slice(), dis: [sc.red.dis] }, blue: { t: [false, false], p: sc.blue.p.slice(), dis: [sc.blue.dis] } };   // TG per babak (tidak dibawa); PR & DIS berlanjut
         a.scores = ATSC.emptyScores();
         a.roundOpen = false;
     }
